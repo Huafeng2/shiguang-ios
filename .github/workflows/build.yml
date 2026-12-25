@@ -1,0 +1,94 @@
+name: build-ipa
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-ipa
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Toolchain info
+        run: |
+          xcodebuild -version
+          sw_vers
+
+      - name: Generate icons
+        run: |
+          python3 -m pip install --quiet --disable-pip-version-check --break-system-packages pillow || python3 -m pip install --quiet --disable-pip-version-check pillow
+          python3 tools/make_icons.py
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned app
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project Shiguang.xcodeproj \
+            -scheme Shiguang \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            build 2>&1 | tee build.log
+
+      - name: Package ipa
+        run: |
+          set -e
+          rm -rf Payload Shiguang.ipa
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/Shiguang.app Payload/
+          zip -qry Shiguang.ipa Payload
+          shasum -a 256 Shiguang.ipa > Shiguang.ipa.sha256
+          ls -lh Shiguang.ipa
+          cat Shiguang.ipa.sha256
+          unzip -l Shiguang.ipa | tail -15
+
+      - name: Upload workflow artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-output
+          path: |
+            Shiguang.ipa
+            Shiguang.ipa.sha256
+            build.log
+          if-no-files-found: ignore
+
+      - name: Publish result to release
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          gh release delete edge --cleanup-tag --yes >/dev/null 2>&1 || true
+          if [ -f Shiguang.ipa ]; then
+            gh release create edge Shiguang.ipa Shiguang.ipa.sha256 build.log \
+              --title "记录时光 iOS 安装包（最新构建）" \
+              --notes "未签名 ipa，用爱思助手 / Sideloadly 自签安装。构建提交：${GITHUB_SHA}，时间：$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+              --prerelease
+          else
+            gh release create edge build.log \
+              --title "构建失败（见日志）" \
+              --notes "构建提交：${GITHUB_SHA}，本次构建失败，下载 build.log 查看原因" \
+              --prerelease
+          fi
