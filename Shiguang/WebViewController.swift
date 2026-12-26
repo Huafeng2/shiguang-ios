@@ -310,6 +310,12 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             decisionHandler(.allow)
             return
         }
+        // 「导出 Excel」：页面在壳内导航到 /api/export，这里拦下来用原生下载 + 分享面板另存/发送
+        if url.path == "/api/export" {
+            decisionHandler(.cancel)
+            downloadExport(url)
+            return
+        }
         let scheme = (url.scheme ?? "").lowercased()
         if ["tel", "mailto", "sms", "facetime"].contains(scheme) {
             decisionHandler(.cancel)
@@ -327,6 +333,69 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             return
         }
         decisionHandler(.allow)
+    }
+
+    // MARK: - 导出 Excel
+
+    /// 带登录凭据下载 /api/export，完成后弹系统分享面板（存储到「文件」/ AirDrop / 发微信…）。
+    private func downloadExport(_ url: URL) {
+        guard let creds = CredentialStore.load() else {
+            presentExportError("请先登录再导出")
+            return
+        }
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 60
+        let token = Data("\(creds.user):\(creds.password)".utf8).base64EncodedString()
+        req.setValue("Basic \(token)", forHTTPHeaderField: "Authorization")
+        let task = URLSession.shared.downloadTask(with: req) { [weak self] tempURL, response, error in
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                if let error = error {
+                    self.presentExportError("导出失败：\(error.localizedDescription)")
+                    return
+                }
+                let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+                guard status == 200, let tempURL = tempURL else {
+                    self.presentExportError(status == 403 ? "只读账号不能导出 Excel" : "导出失败（HTTP \(status)）")
+                    return
+                }
+                let name = Self.exportFilename(from: response as? HTTPURLResponse) ?? "记录时光.xlsx"
+                let dest = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+                try? FileManager.default.removeItem(at: dest)
+                do {
+                    try FileManager.default.moveItem(at: tempURL, to: dest)
+                } catch {
+                    self.presentExportError("保存导出文件失败")
+                    return
+                }
+                self.presentShareSheet(for: dest)
+            }
+        }
+        task.resume()
+    }
+
+    private static func exportFilename(from response: HTTPURLResponse?) -> String? {
+        guard let cd = response?.value(forHTTPHeaderField: "Content-Disposition") else { return nil }
+        if let range = cd.range(of: "filename*=UTF-8''") {
+            let rest = cd[range.upperBound...]
+            let raw = rest.split(separator: ";").first.map(String.init) ?? ""
+            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            if let decoded = trimmed.removingPercentEncoding, !decoded.isEmpty { return decoded }
+        }
+        return nil
+    }
+
+    private func presentShareSheet(for fileURL: URL) {
+        let vc = UIActivityViewController(activityItems: [fileURL], applicationActivities: nil)
+        vc.popoverPresentationController?.sourceView = view
+        vc.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.maxY - 80, width: 1, height: 1)
+        present(vc, animated: true)
+    }
+
+    private func presentExportError(_ message: String) {
+        let alert = UIAlertController(title: "导出 Excel", message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "知道了", style: .default))
+        present(alert, animated: true)
     }
 
     // MARK: - WKUIDelegate
