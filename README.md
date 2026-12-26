@@ -16,7 +16,7 @@
 Windows 上没有 Xcode，构建走 GitHub Actions（`macos-15`）：
 
 - push 到 `main` 或手动触发 `build-ipa` 工作流
-- 产物为**未签名** `Shiguang.ipa`，发布在 Releases 的 `edge` 预发布里（最新一次构建）
+- 产物为**未签名** ipa，命名 `Shiguang-<版本>-b<构建号>-<YYYYMMDD>.ipa`（如 `Shiguang-1.0.2-b3-20261226.ipa`），发布在 Releases 的 `edge` 预发布里（每次构建覆盖）
 - 图标由 `tools/make_icons.py`（Pillow 绘制，图案对应网页 favicon）在构建前生成，仓库里只存脚本
 
 本地目录对应关系见 `project.yml`（XcodeGen 生成工程，bundle id `com.zuo.shiguang`，iOS 16.0+）。
@@ -24,7 +24,7 @@ Windows 上没有 Xcode，构建走 GitHub Actions（`macos-15`）：
 ## 本地构建（macOS + Xcode）
 
 ```bash
-./build.sh      # 产物 dist/Shiguang.ipa（未签名）
+./build.sh      # 产物 dist/Shiguang-<版本>-b<构建号>-<YYYYMMDD>.ipa（未签名）
 ```
 
 需要：Xcode（已同意许可协议）、`brew install xcodegen`、`python3`（缺 Pillow 时脚本自动装）。
@@ -33,7 +33,7 @@ Windows 上没有 Xcode，构建走 GitHub Actions（`macos-15`）：
 
 1. 电脑装 [爱思助手](https://www.i4.cn/)（或用 Sideloadly / AltStore）
 2. 数据线连 iPhone 17 Pro Max，信任电脑
-3. 爱思助手 → 我的设备 → 应用游戏 → 导入安装，选 `Shiguang.ipa`，按提示用 Apple ID 签名
+3. 爱思助手 → 我的设备 → 应用游戏 → 导入安装，选对应的 `Shiguang-<版本>-b<构建号>-<日期>.ipa`，按提示用 Apple ID 签名
 4. 首次安装后需在 iPhone「设置 → 通用 → VPN与设备管理」里信任描述文件
 5. 免费 Apple ID 签名 7 天过期，过期后重新签一次即可
 
