@@ -56,7 +56,7 @@ jobs:
           set -e
           VER=$(sed -n 's/^[[:space:]]*MARKETING_VERSION: "\(.*\)"/\1/p' project.yml | head -1)
           BUILD=$(sed -n 's/^[[:space:]]*CURRENT_PROJECT_VERSION: "\(.*\)"/\1/p' project.yml | head -1)
-          DATE=$(TZ=Asia/Shanghai date +%Y%m%d)
+          DATE=$(TZ=Asia/Shanghai date +%Y%m%d-%H%M%S)
           NAME="Shiguang-${VER}-b${BUILD}-${DATE}"
           echo "IPA_NAME=${NAME}.ipa" >> "$GITHUB_ENV"
           echo "IPA_VER=${VER}" >> "$GITHUB_ENV"

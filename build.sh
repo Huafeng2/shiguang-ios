@@ -28,7 +28,7 @@ mkdir -p dist Payload
 cp -R build/Build/Products/Release-iphoneos/Shiguang.app Payload/
 VER=$(sed -n 's/^[[:space:]]*MARKETING_VERSION: "\(.*\)"/\1/p' project.yml | head -1)
 BUILD=$(sed -n 's/^[[:space:]]*CURRENT_PROJECT_VERSION: "\(.*\)"/\1/p' project.yml | head -1)
-DATE=$(TZ=Asia/Shanghai date +%Y%m%d)
+DATE=$(TZ=Asia/Shanghai date +%Y%m%d-%H%M%S)
 NAME="Shiguang-${VER}-b${BUILD}-${DATE}"
 zip -qry "dist/${NAME}.ipa" Payload
 rm -rf Payload
