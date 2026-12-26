@@ -2,6 +2,11 @@ import UIKit
 import WebKit
 import SafariServices
 
+/// 去掉系统键盘上方的「完成」辅助横条：iOS 13+ 允许子类覆写 inputAccessoryView 返回 nil。
+final class NoAccessoryWebView: WKWebView {
+    override var inputAccessoryView: UIView? { nil }
+}
+
 /// 主界面：全屏 WKWebView 包住「记录时光」手机版页面，外加首启登录层、断网错误层。
 final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDelegate {
 
@@ -46,7 +51,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         cfg.defaultWebpagePreferences.allowsContentJavaScript = true
         cfg.allowsInlineMediaPlayback = true
 
-        webView = WKWebView(frame: .zero, configuration: cfg)
+        webView = NoAccessoryWebView(frame: .zero, configuration: cfg)
         webView.translatesAutoresizingMaskIntoConstraints = false
         webView.navigationDelegate = self
         webView.uiDelegate = self
