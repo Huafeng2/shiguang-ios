@@ -26,8 +26,12 @@ xcodebuild -project Shiguang.xcodeproj -scheme Shiguang -configuration Release \
 
 mkdir -p dist Payload
 cp -R build/Build/Products/Release-iphoneos/Shiguang.app Payload/
-zip -qry dist/Shiguang.ipa Payload
+VER=$(sed -n 's/^[[:space:]]*MARKETING_VERSION: "\(.*\)"/\1/p' project.yml | head -1)
+BUILD=$(sed -n 's/^[[:space:]]*CURRENT_PROJECT_VERSION: "\(.*\)"/\1/p' project.yml | head -1)
+DATE=$(TZ=Asia/Shanghai date +%Y%m%d)
+NAME="Shiguang-${VER}-b${BUILD}-${DATE}"
+zip -qry "dist/${NAME}.ipa" Payload
 rm -rf Payload
-shasum -a 256 dist/Shiguang.ipa | tee dist/Shiguang.ipa.sha256
-ls -lh dist/Shiguang.ipa
-echo "完成：dist/Shiguang.ipa（未签名，用爱思助手 / Sideloadly 自签安装）"
+shasum -a 256 "dist/${NAME}.ipa" | tee "dist/${NAME}.ipa.sha256"
+ls -lh "dist/${NAME}.ipa"
+echo "完成：dist/${NAME}.ipa（未签名，用爱思助手 / Sideloadly 自签安装）"
