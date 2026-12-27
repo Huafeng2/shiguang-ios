@@ -1,6 +1,6 @@
 # 记录时光 · iOS 壳
 
-把「记录时光」家庭账本网页（手机版式）封成 iPhone App 的 WKWebView 壳，后端指向阿里云入口 `http://60.205.178.145:8765/`。
+把「记录时光」家庭账本网页封成 iPhone / iPad 通用 App 的 WKWebView 壳（支持 iPad mini 7 等 iPad），后端指向阿里云入口 `http://60.205.178.145:8765/`。
 
 ## 功能
 
@@ -9,7 +9,7 @@
 - 下拉刷新；从后台回到前台超过 90 秒自动刷新（页面弹窗/输入中不打断）
 - 连不上服务器时显示错误层（重试 / 改地址）
 - 站外链接、`target=_blank` 用系统 Safari 打开
-- 仅竖屏；顶部避开灵动岛，底部交给页面 `env(safe-area-inset-bottom)`
+- iPhone 仅竖屏；iPad（含 iPad mini 7）支持横竖屏与旋转；顶部避开灵动岛，底部交给页面 `env(safe-area-inset-bottom)`。竖屏 iPad 命中网页手机版式，横屏按宽度自动切到宽屏版式
 
 ## 构建
 
@@ -32,7 +32,7 @@ Windows 上没有 Xcode，构建走 GitHub Actions（`macos-15`）：
 ## 安装（未签名 ipa → 自签）
 
 1. 电脑装 [爱思助手](https://www.i4.cn/)（或用 Sideloadly / AltStore）
-2. 数据线连 iPhone 17 Pro Max，信任电脑
+2. 数据线连 iPhone / iPad，信任电脑
 3. 爱思助手 → 我的设备 → 应用游戏 → 导入安装，选对应的 `Shiguang-<版本>-b<构建号>-<日期>.ipa`，按提示用 Apple ID 签名
 4. 首次安装后需在 iPhone「设置 → 通用 → VPN与设备管理」里信任描述文件
 5. 免费 Apple ID 签名 7 天过期，过期后重新签一次即可
