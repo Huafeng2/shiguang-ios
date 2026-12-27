@@ -22,8 +22,11 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     private var isShowingError: Bool { errorOverlay != nil && !errorOverlay.isHidden }
 
     override var preferredStatusBarStyle: UIStatusBarStyle { .darkContent }
-    override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .portrait }
-    override var shouldAutorotate: Bool { false }
+    /// iPhone 保持竖屏；iPad（含 iPad mini 7）支持横竖屏旋转
+    override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
+        UIDevice.current.userInterfaceIdiom == .pad ? .allButUpsideDown : .portrait
+    }
+    override var shouldAutorotate: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
     // MARK: - Lifecycle
 
@@ -96,6 +99,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
 
     private func setupOverlays() {
         loginOverlay = LoginOverlay(frame: view.bounds)
+        loginOverlay.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         loginOverlay.isHidden = true
         view.addSubview(loginOverlay)
         loginOverlay.onSubmit = { [weak self] server, user, password in
@@ -103,6 +107,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         }
 
         errorOverlay = ErrorOverlay(frame: view.bounds)
+        errorOverlay.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         errorOverlay.isHidden = true
         view.addSubview(errorOverlay)
         errorOverlay.onRetry = { [weak self] in self?.retry() }
